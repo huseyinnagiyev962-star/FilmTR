@@ -89,7 +89,7 @@
                     </div>
                     <div>
                         <span class="text-2xl font-extrabold tracking-tight text-white">Film<span class="text-cinema-red">TR</span></span>
-                        <span class="hidden sm:inline-block ml-2 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 text-gray-300">Türkçe Dublaj</span>
+                        <span class="hidden sm:inline-block ml-2 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 text-gray-300" id="header-lang-chip">Türkçe Dublaj</span>
                     </div>
                 </a>
 
@@ -115,6 +115,19 @@
 
     <!-- Ana İçerik Alanı -->
     <main class="flex-grow">
+        <!-- Film Dili Seçimi -->
+        <div class="border-b border-cinema-border bg-cinema-bg/70">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                <span class="text-xs sm:text-sm font-semibold text-gray-300 flex items-center">
+                    <i class="fa-solid fa-language text-cinema-red text-base mr-2"></i>Film dili
+                </span>
+                <div id="language-switch" class="inline-flex p-1 gap-1 rounded-xl bg-cinema-card border border-cinema-border">
+                    <button type="button" data-lang="tr" onclick="setLanguage('tr')" class="px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors">🇹🇷 Türkçe</button>
+                    <button type="button" data-lang="az" onclick="setLanguage('az')" class="px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors">🇦🇿 Azərbaycanca</button>
+                </div>
+            </div>
+        </div>
+
         <!-- Öne Çıkan Film Vitrini (Hero Banner) -->
         <section id="hero-section" class="relative w-full overflow-hidden border-b border-cinema-border">
             <!-- JS ile doldurulacak -->
@@ -181,7 +194,7 @@
             <!-- Modal Üst Bar -->
             <div class="flex items-center justify-between px-5 py-3.5 border-b border-cinema-border bg-cinema-bg/60">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <span class="px-2 py-0.5 text-[11px] font-bold bg-cinema-red text-white rounded">TÜRKÇE DUBLAJ</span>
+                    <span id="watch-lang-badge" class="px-2 py-0.5 text-[11px] font-bold bg-cinema-red text-white rounded">TÜRKÇE DUBLAJ</span>
                     <h3 id="watch-title-top" class="font-bold text-white truncate text-base sm:text-lg">Film Adı</h3>
                 </div>
                 <button onclick="closeWatchModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-cinema-red text-gray-300 hover:text-white flex items-center justify-center transition-colors shrink-0">
@@ -202,7 +215,7 @@
                         <span id="watch-year" class="px-2.5 py-1 rounded-lg bg-white/10 text-gray-200 font-medium">2024</span>
                         <span id="watch-genre" class="px-2.5 py-1 rounded-lg bg-cinema-red/20 text-cinema-red border border-cinema-red/30 font-semibold">Bilim Kurgu</span>
                         <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-medium">
-                            <i class="fa-solid fa-closed-captioning mr-1"></i>1080p HD • Türkçe Dublaj
+                            <i class="fa-solid fa-closed-captioning mr-1"></i>1080p HD • <span id="watch-lang-chip">Türkçe Dublaj</span>
                         </span>
                     </div>
                     <h2 id="watch-title" class="text-xl sm:text-2xl font-extrabold text-white">Film Başlığı</h2>
@@ -353,6 +366,15 @@
                                 class="w-full bg-cinema-card border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cinema-red">
                         </div>
 
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 mb-1">Film Dili *</label>
+                            <select id="movie-language" required
+                                class="w-full bg-cinema-card border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cinema-red">
+                                <option value="tr">Türkçe</option>
+                                <option value="az">Azərbaycanca</option>
+                            </select>
+                        </div>
+
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-gray-300 mb-1">Film Türü *</label>
@@ -476,8 +498,13 @@
             MOVIES: "filmtr_movies_v2",
             USER_RATINGS: "filmtr_user_ratings_v2",
             ADMIN_SESSION: "filmtr_admin_logged_in_v2",
-            COMMENTER_NAME: "filmtr_commenter_name_v1"
+            COMMENTER_NAME: "filmtr_commenter_name_v1",
+            LANGUAGE: "filmtr_language_v1"
         };
+
+        const LANG_LABEL = { tr: "Türkçe Dublaj", az: "Azərbaycan dilində" };
+        const LANG_LABEL_UPPER = { tr: "TÜRKÇE DUBLAJ", az: "AZƏRBAYCAN DİLİNDƏ" };
+        const movieLang = m => (m && m.language === "az") ? "az" : "tr";
 
         const GENRES = ["Tümü", "Aksiyon", "Bilim Kurgu", "Dram", "Gerilim", "Komedi", "Korku", "Animasyon"];
 
@@ -577,6 +604,7 @@
         let lastCommentAt = 0;
         let userRatings = {};
         let isAdmin = false;
+        let selectedLanguage = "tr";
         let selectedGenre = "Tümü";
         let searchQuery = "";
         let activeWatchMovieId = null;
@@ -589,6 +617,8 @@
         window.addEventListener("DOMContentLoaded", () => {
             loadStateFromStorage();
             domReady = true;
+            updateLanguageSwitch();
+            document.getElementById("movie-language").value = selectedLanguage;
             renderAuthControls();
             renderGenreFilters();
             renderHeroBanner();
@@ -617,6 +647,8 @@
             try {
                 const storedRatings = localStorage.getItem(STORAGE_KEYS.USER_RATINGS);
                 userRatings = storedRatings ? JSON.parse(storedRatings) : {};
+                const storedLang = localStorage.getItem(STORAGE_KEYS.LANGUAGE);
+                if (storedLang === "az" || storedLang === "tr") selectedLanguage = storedLang;
             } catch (err) {
                 console.error("Depolama okuma hatası:", err);
                 userRatings = {};
@@ -760,12 +792,13 @@
          */
         function renderHeroBanner() {
             const heroSection = document.getElementById("hero-section");
-            if (!movies.length) {
+            const langMovies = movies.filter(m => movieLang(m) === selectedLanguage);
+            if (!langMovies.length) {
                 heroSection.innerHTML = "";
                 return;
             }
 
-            const featuredMovie = movies.find(m => m.featured) || movies[0];
+            const featuredMovie = langMovies.find(m => m.featured) || langMovies[0];
             const avg = getAverageRating(featuredMovie);
 
             heroSection.innerHTML = `
@@ -784,7 +817,7 @@
                                     <i class="fa-solid fa-fire mr-1"></i> Günün Öne Çıkanı
                                 </span>
                                 <span class="px-3 py-1 rounded-full bg-black/60 backdrop-blur border border-white/15 text-gray-200 text-xs font-semibold">
-                                    Türkçe Dublaj
+                                    ${LANG_LABEL[movieLang(featuredMovie)]}
                                 </span>
                                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur border border-cinema-gold/30 text-cinema-gold text-xs font-bold">
                                     <i class="fa-solid fa-star"></i> ${avg}
@@ -845,6 +878,31 @@
             }).join("");
         }
 
+        function updateLanguageSwitch() {
+            document.querySelectorAll("#language-switch [data-lang]").forEach(btn => {
+                const active = btn.dataset.lang === selectedLanguage;
+                btn.classList.toggle("bg-cinema-red", active);
+                btn.classList.toggle("text-white", active);
+                btn.classList.toggle("shadow-lg", active);
+                btn.classList.toggle("text-gray-300", !active);
+            });
+            const chip = document.getElementById("header-lang-chip");
+            if (chip) chip.textContent = LANG_LABEL[selectedLanguage];
+        }
+
+        function setLanguage(lang) {
+            if (lang !== "tr" && lang !== "az") return;
+            selectedLanguage = lang;
+            try { localStorage.setItem(STORAGE_KEYS.LANGUAGE, lang); } catch (err) {}
+            selectedGenre = "Tümü";
+            updateLanguageSwitch();
+            renderGenreFilters();
+            renderHeroBanner();
+            renderMovies();
+            const langSel = document.getElementById("movie-language");
+            if (langSel && !document.getElementById("edit-movie-id").value) langSel.value = lang;
+        }
+
         function selectGenre(genre) {
             selectedGenre = genre;
             renderGenreFilters();
@@ -888,6 +946,7 @@
             }
 
             let filtered = movies.filter(movie => {
+                if (movieLang(movie) !== selectedLanguage) return false;
                 const matchesGenre = selectedGenre === "Tümü" || movie.genre === selectedGenre;
                 const matchesSearch = !searchQuery || 
                     movie.title.toLowerCase().includes(searchQuery) ||
@@ -908,6 +967,19 @@
 
             if (filtered.length === 0) {
                 const dbEmpty = movies.length === 0;
+                const langEmpty = !dbEmpty && !movies.some(m => movieLang(m) === selectedLanguage);
+                if (langEmpty) {
+                    document.getElementById("empty-title").textContent = selectedLanguage === "az"
+                        ? "Azərbaycan dilində hələ film yoxdur"
+                        : "Türkçe dilinde henüz film yok";
+                    document.getElementById("empty-desc").textContent = isAdmin
+                        ? "Yönetici Paneli'nden film eklerken \"Film Dili\" alanını seç."
+                        : (selectedLanguage === "az" ? "Tezliklə yeni filmlər əlavə olunacaq." : "Yakında yeni filmler eklenecek.");
+                    grid.innerHTML = "";
+                    emptyState.classList.remove("hidden");
+                    emptyState.classList.add("flex");
+                    return;
+                }
                 document.getElementById("empty-title").textContent = dbEmpty
                     ? (isAdmin ? "Veritabanı henüz boş" : "Henüz film eklenmemiş")
                     : "Aradığınız kriterlere uygun film bulunamadı";
@@ -950,7 +1022,7 @@
                             
                             <!-- Sol Üst: Türkçe Dublaj Rozeti -->
                             <span class="absolute top-2.5 left-2.5 px-2 py-1 rounded-lg bg-cinema-red/95 backdrop-blur-sm text-white text-[10px] font-extrabold tracking-wide shadow">
-                                Türkçe Dublaj
+                                ${LANG_LABEL[movieLang(movie)]}
                             </span>
 
                             <!-- Sağ Üst: Yıldız Puanı -->
@@ -1002,6 +1074,8 @@
             document.getElementById("watch-year").textContent = movie.year;
             document.getElementById("watch-genre").textContent = movie.genre;
             document.getElementById("watch-description").textContent = movie.description;
+            document.getElementById("watch-lang-badge").textContent = LANG_LABEL_UPPER[movieLang(movie)];
+            document.getElementById("watch-lang-chip").textContent = LANG_LABEL[movieLang(movie)];
 
             const playerWrapper = document.getElementById("player-wrapper");
             playerWrapper.innerHTML = buildInAppVideoPlayer(movie.videoUrl, movie.poster);
@@ -1372,6 +1446,7 @@
             const editId = document.getElementById("edit-movie-id").value;
             const title = document.getElementById("movie-title").value.trim();
             const genre = document.getElementById("movie-genre").value;
+            const language = document.getElementById("movie-language").value === "az" ? "az" : "tr";
             const year = parseInt(document.getElementById("movie-year").value, 10);
             const description = document.getElementById("movie-description").value.trim();
             const posterUrlInput = document.getElementById("movie-poster-url").value.trim();
@@ -1410,16 +1485,16 @@
             const saveBtn = document.getElementById("save-movie-btn");
             saveBtn.disabled = true;
             try {
-                const unfeatureIds = isFeatured ? movies.filter(m => m.featured && m.id !== editId).map(m => m.id) : [];
+                const unfeatureIds = isFeatured ? movies.filter(m => m.featured && m.id !== editId && movieLang(m) === language).map(m => m.id) : [];
                 let movieData;
                 if (editId) {
                     const old = movies.find(m => m.id === editId);
                     if (!old) throw new Error("Film bulunamadı");
-                    movieData = { ...old, title, genre, year, description, poster: finalPoster, videoUrl: finalVideo, featured: isFeatured };
+                    movieData = { ...old, title, genre, language, year, description, poster: finalPoster, videoUrl: finalVideo, featured: isFeatured };
                 } else {
                     movieData = {
                         id: "mov-" + Date.now(),
-                        title, genre, year, description,
+                        title, genre, language, year, description,
                         poster: finalPoster,
                         videoUrl: finalVideo,
                         ratingSum: 5,
@@ -1452,6 +1527,7 @@
             document.getElementById("edit-movie-id").value = movie.id;
             document.getElementById("movie-title").value = movie.title;
             document.getElementById("movie-genre").value = movie.genre;
+            document.getElementById("movie-language").value = movieLang(movie);
             document.getElementById("movie-year").value = movie.year;
             document.getElementById("movie-description").value = movie.description;
             document.getElementById("movie-poster-url").value = movie.poster;
@@ -1472,6 +1548,7 @@
             document.getElementById("movie-form").reset();
             document.getElementById("edit-movie-id").value = "";
             document.getElementById("movie-year").value = new Date().getFullYear();
+            document.getElementById("movie-language").value = selectedLanguage;
             tempUploadedPosterBase64 = "";
             tempUploadedVideoBlobUrl = "";
             document.getElementById("poster-preview-thumb").classList.add("hidden");
@@ -1502,6 +1579,7 @@
                             <div class="min-w-0">
                                 <div class="flex items-center gap-2">
                                     <h5 class="font-bold text-sm text-white truncate">${escapeHtml(movie.title)}</h5>
+                                    <span class="px-1.5 py-0.5 text-[10px] font-bold bg-white/10 text-gray-300 rounded">${movieLang(movie) === "az" ? "AZ" : "TR"}</span>
                                     ${movie.featured ? '<span class="px-1.5 py-0.5 text-[10px] font-bold bg-cinema-red/20 text-cinema-red rounded">Vitrin</span>' : ''}
                                 </div>
                                 <div class="flex items-center gap-2 text-xs text-gray-400 mt-1">
